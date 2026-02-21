@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planner Dashboard</title>
+    <style>
+        :root {
+            /* Global Pastel Theme */
+            --bg: #fff5f8; /* Very soft pastel pink/cream background */
+            --text: #4a4a4a; /* Softer text color to match pastels */
+            --card-bg: #ffffff;
+            --primary: #ff9eb5; /* Pastel Pink for primary buttons */
+            --primary-hover: #ff7da0;
+            
+            /* Pastel Priority Indicators */
+            --high: #ffb3ba; /* Pastel Rose */
+            --med: #ffe6b3; /* Pastel Peach */
+            --low: #d4f0d4; /* Pastel Mint */
+            
+            --sidebar-w: 260px; 
+            --right-sidebar-w: 280px; 
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px 20px;
+            display: flex;
+            gap: 20px;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden; 
+        }
+        
+        /* 3-Column Layout Base */
+        .sidebar { width: var(--sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 5px; padding-bottom: 5px;}
+        .main-content { flex-grow: 1; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; align-items: center; padding-bottom: 40px;}
+        .right-sidebar { width: var(--right-sidebar-w); flex-shrink: 0; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; padding-left: 5px; padding-bottom: 20px;}
+        .content-wrapper { width: 100%; max-width: 1200px; } 
+
+        /* ULTRA COMPACT Sidebar Controls */
+        .control-group { background: var(--card-bg); padding: 12px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 6px; }
+        .control-group h4 { margin: 0; border-bottom: 1px solid var(--bg); padding-bottom: 4px; color: #6b7280; font-size: 0.9rem;}
+        .control-group input[type="text"], .control-group input[type="date"], .control-group select { padding: 6px 8px; border: 1px solid #f3f4f6; border-radius: 6px; font-size: 0.85rem; width: 100%; box-sizing: border-box; font-family: inherit; background: #fafafa;}
+        .control-group input:focus, .control-group select:focus { outline: none; border-color: var(--primary); }
+        
+        .row-inputs { display: flex; align-items: center; gap: 6px; }
+        .row-inputs label { font-size: 0.8rem; display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; color: #6b7280;}
+        
+        button.add-btn { padding: 8px; background: #9ca3af; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; transition: background 0.2s; font-size: 0.85rem;}
+        button.add-btn:hover { background: #6b7280; }
+        button.primary-btn { background: var(--primary); color: white !important; box-shadow: 0 2px 4px rgba(255, 158, 181, 0.3);}
+        button.primary-btn:hover { background: var(--primary-hover); }
+        button.inactive-btn { background: #f3f4f6; color: #9ca3af; box-shadow: none;}
+        button.inactive-btn:hover { background: #e5e7eb; color: #4b5563;}
+        
+        /* Backup & Reset Buttons */
+        .backup-row { display: flex; gap: 5px; flex-wrap: wrap;}
+        button.backup-btn { flex: 1; min-width: 60px; padding: 6px; background: #f3f4f6; color: #6b7280; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem; }
+        button.backup-btn:hover { background: #e5e7eb; color: #374151;}
+        button.danger-btn { padding: 6px; background: #fda4af; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem; width: 100%; margin-top: 2px;}
+        button.danger-btn:hover { background: #fb7185; }
+
+        /* Highlights Display (Top Center) */
+        .highlights-container { background: var(--card-bg); border-radius: 12px; padding: 15px 20px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); text-align: center; }
+        .highlights-box { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+        .hl-item-wrapper { position: relative; display: inline-block; }
+        .hl-item { transition: transform 0.3s ease; cursor: default; padding: 6px 14px; font-size: 0.95rem; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: inline-block;}
+        .hl-item:hover { transform: scale(1.02); }
+        .hl-delete { position: absolute; top: -6px; right: -6px; background: #4a4a4a; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);}
+        .hl-item-wrapper:hover .hl-delete { display: flex; }
+        
+        /* Dedicated Pink Idea Canvas (Right Column) */
+        .idea-canvas-card { background: #fff0f5; /* Pastel Blush Background */ border: 1px solid #ffe4e8; padding: 15px; border-radius: 12px; box-shadow: 0 2px 6px rgba(255, 158, 181, 0.1); display: flex; flex-direction: column; gap: 10px; }
+        .idea-canvas-card h4 { margin: 0; border-bottom: 1px solid #ffdae0; padding-bottom: 6px; color: #d84374; font-size: 0.95rem; font-weight: 700;}
+        .idea-canvas-card textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ffdae0; border-radius: 8px; font-family: inherit; font-size: 0.85rem; resize: vertical; box-sizing: border-box; background: #ffffff; color: #4a4a4a;}
+        .idea-canvas-card textarea:focus { outline: none; border-color: #ff9eb5; }
+        
+        .ideas-display-section { display: flex; flex-direction: column; gap: 10px; }
+        .idea-bubble { background: #ffe4e8; color: #b03060; border: 1px solid #ffdae0; padding: 10px 14px; border-radius: 16px; border-bottom-left-radius: 4px; position: relative; font-size: 0.85rem; font-weight: 500; box-shadow: 0 1px 2px rgba(255, 158, 181, 0.15); width: 100%; box-sizing: border-box; word-wrap: break-word; line-height: 1.4; }
+        .idea-delete { position: absolute; top: -5px; right: -5px; background: #fb7185; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .idea-bubble:hover .idea-delete { display: flex; }
+
+        /* Grid Layout (Workspace Bottom) */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; padding-bottom: 40px;}
+        .card { background: var(--card-bg); padding: 15px 15px 20px 15px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); position: relative; border: 1px solid #fdfbfb;}
+        .card h3 { margin: 0; margin-bottom: 5px; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px; padding-right: 70px; color: #374151; font-size: 1.05rem;}
+        
+        /* Card Controls */
+        .card-controls { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; align-items: center;}
+        .shift-btn { background: #f9fafb; color: #9ca3af; border: none; border-radius: 4px; cursor: pointer; padding: 3px 5px; font-size: 0.75rem;}
+        .shift-btn:hover { background: #f3f4f6; color: #4b5563;}
+        .delete-cat-btn { background: none; color: #d1d5db; border: none; cursor: pointer; font-size: 1.1rem; padding: 0 0 0 4px; }
+        .delete-cat-btn:hover { color: #fb7185; }
+
+        /* Task List & Subcategories */
+        .task-list-container { display: flex; flex-direction: column; gap: 4px; }
+        .subcat-header { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; border-bottom: 1px solid #f3f4f6; margin-top: 12px; padding-bottom: 4px; font-weight: 700; }
+        .task-item { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #fdfbfb; gap: 8px; font-size: 0.85rem; }
+        .task-item:last-child { border-bottom: none; }
+        .task-item.done .task-text { text-decoration: line-through; color: #d1d5db; }
+        .task-text { flex-grow: 1; cursor: pointer; line-height: 1.2; color: #4b5563;}
+        
+        /* Pastel Checkboxes */
+        input[type="checkbox"] { accent-color: var(--primary); cursor: pointer; }
+        
+        .priority-indicator { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.1);}
+        .p-High { background-color: var(--high); }
+        .p-Med { background-color: var(--med); }
+        .p-Low { background-color: var(--low); }
+        
+        /* Dates & Gcal */
+        .task-date-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0;}
+        .task-date { font-size: 0.7rem; color: #9ca3af; }
+        .gcal-link { text-decoration: none; font-size: 0.85rem; opacity: 0.6; transition: opacity 0.2s; }
+        .gcal-link:hover { opacity: 1; }
+        
+        .delete-btn { background: none; color: #fca5a5; padding: 0 4px; font-size: 1.1rem; cursor: pointer; border: none; flex-shrink: 0;}
+        .delete-btn:hover { color: #fb7185; }
+
+        /* Calendar View Styles */
+        .calendar-container { display: none; width: 100%; background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); margin-bottom: 40px; box-sizing: border-box;}
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .calendar-header h2 { margin: 0; color: #374151; font-size: 1.2rem;}
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .cal-day-header { text-align: center; font-weight: bold; color: #9ca3af; padding-bottom: 8px; font-size: 0.85rem;}
+        .cal-day { min-height: 100px; border: 1px solid #f3f4f6; border-radius: 8px; padding: 8px; background: #fafafa; display: flex; flex-direction: column; gap: 4px; }
+        .cal-day.empty { background: transparent; border-color: transparent; }
+        .cal-day.today { border-color: var(--primary); background: #fff5f8; }
+        .cal-date-num { font-weight: bold; font-size: 0.85rem; margin-bottom: 4px; color: #6b7280; }
+        .cal-task { font-size: 0.7rem; background: #ffffff; padding: 4px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; color: #4b5563;}
+        .cal-task-High { border-left: 3px solid var(--high); }
+        .cal-task-Med { border-left: 3px solid var(--med); }
+        .cal-task-Low { border-left: 3px solid var(--low); }
+
+        /* Mobile specific */
+        .sidebar-overlay { display: none; }
+        .mobile-menu-btn { display: none; }
+
+        /* Responsive Screen Layout */
+        @media (max-width: 1050px) {
+            body { overflow-y: auto; padding: 15px; flex-direction: column;}
+            .main-content { padding-right: 0; padding-bottom: 20px; overflow-y: visible;} 
+            
+            .right-sidebar { width: 100%; flex-direction: column; padding: 0; padding-bottom: 80px; overflow: visible;}
+            
+            .sidebar {
+                position: fixed; top: 0; left: -320px; width: 300px; max-width: 85vw; height: 100vh;
+                background: var(--bg); z-index: 1000; transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                padding: 20px; box-shadow: 4px 0 15px rgba(0,0,0,0.1); margin: 0; gap: 15px;
+            }
+            .sidebar.active { left: 0; }
+            .sidebar .control-group { padding: 15px; gap: 8px;} 
+            
+            .sidebar-overlay {
+                display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.4); z-index: 999; transition: opacity 0.3s ease;
+            }
+            .sidebar-overlay.active { display: block; }
+
+            .mobile-menu-btn {
+                display: flex; align-items: center; justify-content: center; position: fixed; bottom: 20px; right: 20px;
+                z-index: 998; background: var(--primary); color: white; border: none; border-radius: 50px;
+                padding: 14px 20px; font-size: 1rem; font-weight: bold; box-shadow: 0 4px 12px rgba(255, 158, 181, 0.4); cursor: pointer;
+            }
+
+            .calendar-grid { display: flex; flex-direction: column; }
+            .cal-day-header { display: none; }
+            .cal-day { min-height: auto; }
+        }
+
+        /* Print Styles */
+        @media print {
+            body { background: white; color: black; padding: 0; display: block; height: auto; overflow: visible;}
+            .sidebar, .right-sidebar, .mobile-menu-btn, .sidebar-overlay { display: none !important; }
+            .main-content { padding: 0; display: block; overflow: visible; width: 100%; }
+            .content-wrapper { max-width: 100%; }
+            .card-controls, .delete-btn, .hl-delete, .gcal-link, button { display: none !important; }
+            .highlights-container { box-shadow: none; border: 1px solid #e4e4e7; padding: 15px; margin-bottom: 20px; page-break-inside: avoid; }
+            .grid { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+            .calendar-container { box-shadow: none; border: 1px solid #e4e4e7; page-break-inside: avoid;}
+            .card { box-shadow: none; border: 1px solid #e4e4e7; page-break-inside: avoid; margin-bottom: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleSidebar()">⚙️ Menu & Add</button>
+
+    <aside class="sidebar" id="sidebar">
+        
+        <div class="control-group">
+            <div style="display: flex; gap: 6px;">
+                <button id="btnBoard" class="add-btn primary-btn" onclick="switchView('board')">📋 Board</button>
+                <button id="btnCal" class="add-btn inactive-btn" onclick="switchView('calendar')">📅 Calendar</button>
+            </div>
+        </div>
+
+        <div class="control-group" style="border: 1px solid #e5e7eb;">
+            <h4>Add New Task</h4>
+            <select id="sidebarStreamSelect" onchange="onStreamChange()"></select>
+            <input type="text" id="sidebarSubcatInput" list="subcatList" placeholder="Subcategory (e.g. Daily)">
+            <datalist id="subcatList"></datalist>
+            <input type="text" id="sidebarTaskInput" placeholder="What needs to be done?">
+            <div class="row-inputs">
+                <input type="date" id="sidebarDateInput">
+                <select id="sidebarPrioSelect" style="width: 70px;">
+                    <option value="Low">Low</option>
+                    <option value="Med" selected>Med</option>
+                    <option value="High">High</option>
+                </select>
+            </div>
+            <button class="add-btn primary-btn" onclick="addTaskFromSidebar()">+ Add Task</button>
+        </div>
+
+        <div class="control-group">
+            <h4>Create Card</h4>
+            <div class="row-inputs">
+                <input type="text" id="newCategoryInput" placeholder="New Card Name...">
+                <button class="add-btn" style="width: auto; padding: 8px 12px;" onclick="addNewCategory()">+ Add</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h4>Highlights</h4>
+            <input type="text" id="newHighlightInput" placeholder="Enter new highlight...">
+            <div class="row-inputs">
+                <select id="highlightColorSelect" style="flex-grow: 1;">
+                    <option value="#fee2e2,#991b1b" style="color: #991b1b; background: #fee2e2; font-weight: bold;">Red</option>
+                    <option value="#ffedd5,#9a3412" style="color: #9a3412; background: #ffedd5; font-weight: bold;">Orange</option>
+                    <option value="#fef3c7,#b45309" style="color: #b45309; background: #fef3c7; font-weight: bold;">Amber</option>
+                    <option value="#fef9c3,#854d0e" style="color: #854d0e; background: #fef9c3; font-weight: bold;">Yellow</option>
+                    <option value="#ecfccb,#3f6212" style="color: #3f6212; background: #ecfccb; font-weight: bold;">Lime</option>
+                    <option value="#dcfce7,#166534" style="color: #166534; background: #dcfce7; font-weight: bold;">Green</option>
+                    <option value="#d1fae5,#065f46" style="color: #065f46; background: #d1fae5; font-weight: bold;">Emerald</option>
+                    <option value="#ccfbf1,#115e59" style="color: #115e59; background: #ccfbf1; font-weight: bold;">Teal</option>
+                    <option value="#cffafe,#155e75" style="color: #155e75; background: #cffafe; font-weight: bold;">Cyan</option>
+                    <option value="#e0f2fe,#075985" style="color: #075985; background: #e0f2fe; font-weight: bold;">Sky</option>
+                    <option value="#dbeafe,#1e40af" style="color: #1e40af; background: #dbeafe; font-weight: bold;">Blue</option>
+                    <option value="#e0e7ff,#3730a3" style="color: #3730a3; background: #e0e7ff; font-weight: bold;">Indigo</option>
+                    <option value="#ede9fe,#5b21b6" style="color: #5b21b6; background: #ede9fe; font-weight: bold;">Violet</option>
+                    <option value="#f3e8ff,#6b21a8" style="color: #6b21a8; background: #f3e8ff; font-weight: bold;">Purple</option>
+                    <option value="#fae8ff,#86198f" style="color: #86198f; background: #fae8ff; font-weight: bold;">Fuchsia</option>
+                    <option value="#fce7f3,#9d174d" style="color: #9d174d; background: #fce7f3; font-weight: bold;">Pink</option>
+                    <option value="#ffe4e6,#9f1239" style="color: #9f1239; background: #ffe4e6; font-weight: bold;">Rose</option>
+                    <option value="#f1f5f9,#334155" style="color: #334155; background: #f1f5f9; font-weight: bold;">Slate</option>
+                    <option value="#f4f4f5,#3f3f46" style="color: #3f3f46; background: #f4f4f5; font-weight: bold;">Zinc</option>
+                    <option value="#e4e4e7,#18181b" style="color: #18181b; background: #e4e4e7; font-weight: bold;">Dark</option>
+                </select>
+                <label><input type="checkbox" id="highlightBold" checked> Bold</label>
+            </div>
+            <button class="add-btn" onclick="addHighlightItem()">+ Add Highlight</button>
+        </div>
+
+        <div class="control-group" style="background: transparent; box-shadow: none; border: 1px dashed #d1d5db;">
+            <h4 style="color: #9ca3af;">System Data</h4>
+            <div class="backup-row">
+                <button class="backup-btn" onclick="exportData()">💾 Backup</button>
+                <button class="backup-btn" onclick="document.getElementById('importFile').click()">📂 Restore</button>
+                <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importData(event)">
+                <button class="backup-btn" style="background: #e5e7eb; color: #4b5563;" onclick="window.print()">📄 Print</button>
+            </div>
+            <button class="danger-btn" onclick="factoryReset()">🚨 Clear Slate</button>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            
+            <div class="highlights-container">
+                <div class="highlights-box" id="highlightsBox"></div>
+            </div>
+            
+            <div class="grid" id="streamsGrid"></div>
+
+            <div class="calendar-container" id="calendarView">
+                <div class="calendar-header">
+                    <button class="shift-btn" style="padding: 6px 10px;" onclick="changeMonth(-1)">◀ Prev Month</button>
+                    <h2 id="calendarTitle">Month Year</h2>
+                    <button class="shift-btn" style="padding: 6px 10px;" onclick="changeMonth(1)">Next Month ▶</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid">
+                    </div>
+            </div>
+
+        </div>
+    </main>
+
+    <aside class="right-sidebar">
+        
+        <div class="idea-canvas-card">
+            <h4>💡 Idea Canvas</h4>
+            <textarea id="ideaPad" placeholder="Type a new idea, flash of insight, or quick note here..."></textarea>
+            <button class="add-btn primary-btn" onclick="saveIdea()">+ Save Idea</button>
+        </div>
+        
+        <div class="ideas-display-section" id="ideasContainer">
+            </div>
+
+    </aside>
+
+    <script>
+        // --- DATA INITIALIZATION ---
+        let highlights = JSON.parse(localStorage.getItem('myWordsObjects')) || [
+            {text: "Remember to File GST", color: "#fee2e2,#991b1b", bold: true}
+        ];
+        let streams = JSON.parse(localStorage.getItem('myCategories')) || ["Todo"];
+        let defaultTasks = {
+            "Todo": [
+                { text: "Update daily metrics", subcat: "Daily", date: "", priority: "Med", done: false },
+                { text: "Review weekly goals", subcat: "Weekly", date: "", priority: "Low", done: false }
+            ]
+        };
+        let tasks = JSON.parse(localStorage.getItem('streamTasks')) || defaultTasks;
+        streams.forEach(stream => { if (!tasks[stream]) tasks[stream] = []; });
+        let savedIdeas = JSON.parse(localStorage.getItem('savedIdeaBubbles')) || [];
+
+        // Calendar State
+        let calDate = new Date();
+        let currentMonth = calDate.getMonth();
+        let currentYear = calDate.getFullYear();
+        let currentView = 'board';
+
+        // --- MOBILE MENU LOGIC ---
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        // --- VIEW TOGGLE LOGIC ---
+        function switchView(view) {
+            currentView = view;
+            const btnBoard = document.getElementById('btnBoard');
+            const btnCal = document.getElementById('btnCal');
+            const grid = document.getElementById('streamsGrid');
+            const cal = document.getElementById('calendarView');
+
+            if (view === 'board') {
+                btnBoard.className = 'add-btn primary-btn'; btnCal.className = 'add-btn inactive-btn';
+                grid.style.display = 'grid'; cal.style.display = 'none'; 
+                renderAllBoards();
+            } else {
+                btnCal.className = 'add-btn primary-btn'; btnBoard.className = 'add-btn inactive-btn';
+                grid.style.display = 'none'; cal.style.display = 'block'; 
+                renderCalendar();
+            }
+            if(window.innerWidth <= 1050) { toggleSidebar(); }
+        }
+
+        // --- GCAL LINK GENERATOR ---
+        function getGCalLink(taskText, taskDateStr) {
+            let d = new Date(taskDateStr + 'T00:00:00'); 
+            let nextD = new Date(d);
+            nextD.setDate(d.getDate() + 1);
+            let formatD = (date) => date.toISOString().split('T')[0].replace(/-/g, '');
+            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(taskText)}&dates=${formatD(d)}/${formatD(nextD)}`;
+        }
+
+        // --- CALENDAR RENDERER ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const title = document.getElementById('calendarTitle');
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            
+            title.innerText = `${monthNames[currentMonth]} ${currentYear}`;
+            let html = `<div class="cal-day-header">Sun</div><div class="cal-day-header">Mon</div><div class="cal-day-header">Tue</div><div class="cal-day-header">Wed</div><div class="cal-day-header">Thu</div><div class="cal-day-header">Fri</div><div class="cal-day-header">Sat</div>`;
+            
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const localToday = new Date();
+            const todayStr = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+
+            for(let i=0; i<firstDay; i++) { html += `<div class="cal-day empty"></div>`; }
+
+            for(let d=1; d<=daysInMonth; d++) {
+                let mStr = String(currentMonth + 1).padStart(2, '0');
+                let dStr = String(d).padStart(2, '0');
+                let dateStr = `${currentYear}-${mStr}-${dStr}`;
+                let isToday = (dateStr === todayStr) ? 'today' : '';
+                let dayTasksHTML = '';
+                
+                for(const stream in tasks) {
+                    tasks[stream].forEach((t, index) => {
+                        if(t.date === dateStr) {
+                            let strike = t.done ? 'text-decoration: line-through; opacity: 0.5;' : '';
+                            dayTasksHTML += `<div class="cal-task cal-task-${t.priority}" style="${strike}" onclick="toggleTask('${stream}', ${index})" title="${stream}: ${t.text}">${t.text}</div>`;
+                        }
+                    });
+                }
+                html += `<div class="cal-day ${isToday}"><div class="cal-date-num">${d}</div>${dayTasksHTML}</div>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function changeMonth(dir) {
+            currentMonth += dir;
+            if(currentMonth > 11) { currentMonth = 0; currentYear++; }
+            if(currentMonth < 0) { currentMonth = 11; currentYear--; }
+            renderCalendar();
+        }
+
+        // --- HIGHLIGHTS LOGIC ---
+        function renderHighlights() {
+            const box = document.getElementById('highlightsBox');
+            box.innerHTML = '';
+            highlights.forEach((hl, index) => {
+                const fw = hl.bold ? '800' : '500'; 
+                let bgHex = hl.color, textHex = "#ffffff";
+                if(hl.color.includes(',')) { [bgHex, textHex] = hl.color.split(','); } 
+                else { bgHex = hl.color + "26"; textHex = hl.color; }
+
+                box.innerHTML += `
+                    <div class="hl-item-wrapper">
+                        <span class="hl-item" style="background-color: ${bgHex}; color: ${textHex}; font-weight: ${fw};">${hl.text}</span>
+                        <button class="hl-delete" onclick="deleteHighlightItem(${index})">×</button>
+                    </div>
+                `;
+            });
+            localStorage.setItem('myWordsObjects', JSON.stringify(highlights));
+        }
+
+        function setNextUnusedColor() {
+            const colorSelect = document.getElementById('highlightColorSelect');
+            const usedColors = highlights.map(hl => hl.color);
+            let found = false;
+            for (let i = 0; i < colorSelect.options.length; i++) {
+                if (!usedColors.includes(colorSelect.options[i].value)) {
+                    colorSelect.selectedIndex = i; found = true; break;
+                }
+            }
+            if (!found) colorSelect.selectedIndex = 0;
+        }
+
+        function addHighlightItem() {
+            const input = document.getElementById('newHighlightInput');
+            const colorSelect = document.getElementById('highlightColorSelect');
+            const boldInput = document.getElementById('highlightBold');
+            const newText = input.value.trim();
+            if (newText !== '') {
+                highlights.push({ text: newText, color: colorSelect.value, bold: boldInput.checked });
+                input.value = ''; renderHighlights(); setNextUnusedColor(); 
+            }
+        }
+
+        function deleteHighlightItem(index) { highlights.splice(index, 1); renderHighlights(); setNextUnusedColor(); }
+
+        // --- IDEA BUBBLE LOGIC ---
+        function renderIdeas() {
+            const container = document.getElementById('ideasContainer');
+            container.innerHTML = '';
+            savedIdeas.forEach((idea, index) => {
+                const formattedIdea = idea.replace(/\n/g, '<br>');
+                container.innerHTML += `<div class="idea-bubble">${formattedIdea}<button class="idea-delete" onclick="deleteIdea(${index})">×</button></div>`;
+            });
+            localStorage.setItem('savedIdeaBubbles', JSON.stringify(savedIdeas));
+        }
+
+        function saveIdea() {
+            const pad = document.getElementById('ideaPad'); const text = pad.value.trim();
+            if (text !== '') { savedIdeas.push(text); pad.value = ''; renderIdeas(); }
+        }
+
+        function deleteIdea(index) { savedIdeas.splice(index, 1); renderIdeas(); }
+
+        // --- BACKUP & RESTORE LOGIC ---
+        function exportData() {
+            const allData = { savedWords: highlights, savedStreams: streams, savedTasks: tasks, savedIdeas: savedIdeas };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(allData));
+            const a = document.createElement('a'); a.setAttribute("href", dataStr);
+            a.setAttribute("download", `planner_backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (importedData.savedWords) localStorage.setItem('myWordsObjects', JSON.stringify(importedData.savedWords));
+                    if (importedData.savedStreams) localStorage.setItem('myCategories', JSON.stringify(importedData.savedStreams));
+                    if (importedData.savedTasks) localStorage.setItem('streamTasks', JSON.stringify(importedData.savedTasks));
+                    if (importedData.savedIdeas) localStorage.setItem('savedIdeaBubbles', JSON.stringify(importedData.savedIdeas));
+                    alert("Data restored successfully!"); location.reload(); 
+                } catch (error) { alert("Error: Invalid backup file."); }
+            };
+            reader.readAsText(file); event.target.value = '';
+        }
+
+        function factoryReset() {
+            if(confirm("🚨 WARNING: Are you sure you want to clear the slate? \n\nThis will instantly delete ALL your Cards, tasks, Highlights, and idea bubbles. \n\nMake sure you have downloaded a Backup first!")) {
+                localStorage.clear(); location.reload(); 
+            }
+        }
+
+        // --- SIDEBAR DROPDOWN LOGIC ---
+        function updateSidebarStreamSelect() {
+            const select = document.getElementById('sidebarStreamSelect');
+            const currentVal = select.value; select.innerHTML = '';
+            if (streams.length === 0) { select.innerHTML = '<option value="">No cards available</option>'; return; }
+            streams.forEach(stream => {
+                const opt = document.createElement('option'); opt.value = stream; opt.innerText = stream; select.appendChild(opt);
+            });
+            if (currentVal && streams.includes(currentVal)) select.value = currentVal;
+            updateSubcatDropdown(); 
+        }
+
+        function onStreamChange() { document.getElementById('sidebarSubcatInput').value = ''; updateSubcatDropdown(); }
+
+        function updateSubcatDropdown() {
+            const streamName = document.getElementById('sidebarStreamSelect').value;
+            const dataList = document.getElementById('subcatList'); dataList.innerHTML = '';
+            if (!streamName || !tasks[streamName]) return;
+            const uniqueSubcats = new Set();
+            tasks[streamName].forEach(t => { if (t.subcat && t.subcat.trim() !== '') uniqueSubcats.add(t.subcat.trim()); });
+            uniqueSubcats.forEach(subcat => { const opt = document.createElement('option'); opt.value = subcat; dataList.appendChild(opt); });
+        }
+
+        // --- PLANNER LOGIC ---
+        function addNewCategory() {
+            const input = document.getElementById('newCategoryInput'); const newCat = input.value.trim();
+            if (newCat !== '' && !streams.includes(newCat)) {
+                streams.push(newCat); tasks[newCat] = [];
+                localStorage.setItem('myCategories', JSON.stringify(streams));
+                localStorage.setItem('streamTasks', JSON.stringify(tasks));
+                input.value = ''; updateSidebarStreamSelect(); renderAllBoards(); 
+            }
+        }
+
+        function shiftStream(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex >= 0 && newIndex < streams.length) {
+                let temp = streams[index]; streams[index] = streams[newIndex]; streams[newIndex] = temp;
+                localStorage.setItem('myCategories', JSON.stringify(streams)); renderAllBoards();
+            }
+        }
+
+        function deleteCategory(index) {
+            if(confirm(`Delete Card "${streams[index]}" and all its tasks?`)) {
+                const catName = streams[index]; streams.splice(index, 1); delete tasks[catName];
+                localStorage.setItem('myCategories', JSON.stringify(streams));
+                localStorage.setItem('streamTasks', JSON.stringify(tasks));
+                updateSidebarStreamSelect(); renderAllBoards();
+            }
+        }
+
+        function addTaskFromSidebar() {
+            const streamSelect = document.getElementById('sidebarStreamSelect');
+            const subcatInput = document.getElementById('sidebarSubcatInput');
+            const textInput = document.getElementById('sidebarTaskInput');
+            const dateInput = document.getElementById('sidebarDateInput');
+            const prioSelect = document.getElementById('sidebarPrioSelect');
+            const streamName = streamSelect.value;
+
+            if (!streamName || textInput.value.trim() === '') return; 
+
+            tasks[streamName].push({ 
+                text: textInput.value.trim(), subcat: subcatInput.value.trim(),
+                date: dateInput.value, priority: prioSelect.value, done: false 
+            });
+
+            localStorage.setItem('streamTasks', JSON.stringify(tasks));
+            textInput.value = ''; dateInput.value = '';
+            updateSubcatDropdown(); 
+            
+            if(currentView === 'board') renderAllBoards(); else renderCalendar();
+        }
+
+        function toggleTask(streamName, index) {
+            tasks[streamName][index].done = !tasks[streamName][index].done;
+            localStorage.setItem('streamTasks', JSON.stringify(tasks));
+            if(currentView === 'board') renderAllBoards(); else renderCalendar();
+        }
+
+        function deleteTask(streamName, index) {
+            tasks[streamName].splice(index, 1);
+            localStorage.setItem('streamTasks', JSON.stringify(tasks));
+            updateSubcatDropdown(); 
+            if(currentView === 'board') renderAllBoards(); else renderCalendar();
+        }
+
+        function renderAllBoards() {
+            if(currentView !== 'board') return;
+
+            const grid = document.getElementById('streamsGrid');
+            grid.innerHTML = '';
+            
+            streams.forEach((stream, i) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-controls">
+                        <button class="shift-btn" onclick="shiftStream(${i}, -1)" title="Move Left">◀</button>
+                        <button class="shift-btn" onclick="shiftStream(${i}, 1)" title="Move Right">▶</button>
+                        <button class="delete-cat-btn" onclick="deleteCategory(${i})" title="Delete Card">×</button>
+                    </div>
+                    <h3>${stream}</h3>
+                    <div class="task-list-container" id="list-stream-${i}"></div>
+                `;
+                grid.appendChild(card);
+                
+                const container = document.getElementById(`list-stream-${i}`);
+                const groups = { "General": [] };
+                
+                tasks[stream].forEach((task, index) => {
+                    const subcat = task.subcat && task.subcat.trim() !== '' ? task.subcat.trim() : "General";
+                    if (!groups[subcat]) groups[subcat] = [];
+                    groups[subcat].push({...task, originalIndex: index}); 
+                });
+
+                for (const [groupName, groupTasks] of Object.entries(groups)) {
+                    if (groupTasks.length === 0 && groupName === "General") continue;
+                    if (groupName !== "General" || Object.keys(groups).length > 1) {
+                        const header = document.createElement('div');
+                        header.className = 'subcat-header'; header.innerText = groupName; container.appendChild(header);
+                    }
+                    groupTasks.forEach(task => {
+                        const li = document.createElement('div');
+                        li.className = `task-item ${task.done ? 'done' : ''}`;
+                        
+                        let dateHTML = '';
+                        if (task.date) {
+                            const gcalLink = getGCalLink(task.text, task.date);
+                            dateHTML = `
+                                <div class="task-date-group">
+                                    <span class="task-date">${task.date}</span>
+                                    <a href="${gcalLink}" target="_blank" class="gcal-link" title="Add to Google Calendar">📅</a>
+                                </div>
+                            `;
+                        }
+
+                        li.innerHTML = `
+                            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${stream}', ${task.originalIndex})">
+                            <div class="priority-indicator p-${task.priority}" title="${task.priority} Priority"></div>
+                            <span class="task-text" onclick="toggleTask('${stream}', ${task.originalIndex})">${task.text}</span>
+                            ${dateHTML}
+                            <button class="delete-btn" onclick="deleteTask('${stream}', ${task.originalIndex})" title="Delete Task">×</button>
+                        `;
+                        container.appendChild(li);
+                    });
+                }
+            });
+        }
+
+        // --- INITIAL BOOT ---
+        renderHighlights();
+        setNextUnusedColor(); 
+        renderIdeas();
+        updateSidebarStreamSelect();
+        switchView('board'); 
+    </script>
+</body>
+</html>
